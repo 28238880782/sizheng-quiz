@@ -91,6 +91,7 @@
   .qmeta{display:flex;align-items:center;gap:7px;margin-bottom:10px}
   .chip{font-size:.68rem;padding:3px 9px;border-radius:20px;background:var(--card3);color:var(--sub);font-weight:600}
   .chip.type{background:var(--accent-l);color:var(--accent)}
+  .chip.hintchip{background:#FFF6E8;color:#9A6516;font-weight:500}
   .star{margin-left:auto;border:0;background:transparent;font-size:1.2rem;color:#D2D7DF;padding:2px 4px;line-height:1;transition:transform .16s cubic-bezier(.34,1.56,.64,1)}
   .star.on{color:var(--gold)}
   .star:active{transform:scale(.82)}
@@ -392,15 +393,11 @@
     }
 
     var last = (s.idx === s.qs.length - 1);
-    var bar;
-    if(a.answered){
-      bar = '<button class="btn soft" data-act="prev"'+(s.idx===0?' disabled':'')+'>上一题</button>' +
-            '<button class="btn '+(last?'warn':'primary')+'" data-act="'+(last?'finish':'next')+'">'+(last?'交卷':'下一题')+'</button>';
-    } else {
-      bar = '<button class="btn soft" data-act="prev"'+(s.idx===0?' disabled':'')+'>上一题</button>' +
-            '<button class="btn primary" data-act="submit">提交本题</button>' +
-            '<button class="btn soft" data-act="'+(last?'finish':'next')+'">'+(last?'交卷':'下一题')+'</button>';
-    }
+    var needConfirm = !a.answered && (q.type === 'multi' || q.type === 'essay');
+    var bar =
+      '<button class="btn soft" data-act="prev"'+(s.idx===0?' disabled':'')+'>上一题</button>' +
+      (needConfirm ? '<button class="btn primary" data-act="submit">'+(q.type === 'multi' ? '确认答案' : '提交本题')+'</button>' : '') +
+      '<button class="btn '+(needConfirm?'soft':(last&&a.answered?'warn':'primary'))+'" data-act="'+(last?'finish':'next')+'">'+(last?'交卷':'下一题')+'</button>';
 
     var html = '' +
       '<div class="qhd">' +
@@ -414,6 +411,8 @@
         '<div class="qmeta">' +
           '<span class="chip type">'+TN[q.type]+'</span>' +
           '<span class="chip">'+SCORE[q.type]+' 分</span>' +
+          (q.type==='single'||q.type==='judge' ? '<span class="chip hintchip">点选项即判分</span>' : '') +
+          (q.type==='multi' ? '<span class="chip hintchip">可多选，选完确认</span>' : '') +
           '<button class="star'+(fav?' on':'')+'" data-act="fav">★</button>' +
         '</div>' +
         '<div class="stem">'+esc(q.stem)+'</div>' +
@@ -450,10 +449,28 @@
       if(s2.indexOf(L) >= 0) s2 = s2.replace(L,'');
       else s2 = s2 + L;
       a.sel = s2.split('').sort().join('');
-    } else {
-      a.sel = L;
+      renderQuiz(true);
+      return;
     }
+    // 单选 / 判断：点一下直接判分（与原版一致）
+    a.sel = L;
+    gradeNow();
+  }
+  /* 判分：单选 / 判断 / 多选统一走这里 */
+  function gradeNow(){
+    var q = cur.qs[cur.idx], a = cur.ans[q.id];
+    if(a.answered) return;
+    var user = a.sel.split('').sort().join('');
+    if(!user){ toast('请先选择一个答案'); return; }
+    a.user = user;
+    a.answered = true;
+    a.correct = (user === q.answer.split('').sort().join(''));
+    a.score = a.correct ? SCORE[q.type] : 0;
+    if(a.correct) unwrong(q.id); else addwrong(q.id);
+    save();
     renderQuiz(true);
+    var fbEl = document.querySelector('.fb');
+    if(fbEl && fbEl.scrollIntoView){ try{ fbEl.scrollIntoView({block:'nearest', behavior:'smooth'}); }catch(e){} }
   }
   function submitQ(){
     if(!cur) return;
@@ -470,20 +487,7 @@
       renderQuiz(true);
       return;
     }
-    var user = a.sel.split('').sort().join('');
-    if(!user){ toast('请先选择一个答案'); return; }
-    a.user = user;
-    a.answered = true;
-    var ok;
-    if(q.type === 'multi'){ ok = (user === q.answer.split('').sort().join('')); }
-    else { ok = (user === q.answer); }
-    a.correct = ok;
-    a.score = ok ? SCORE[q.type] : 0;
-    if(ok) unwrong(q.id); else addwrong(q.id);
-    save();
-    renderQuiz(true);
-    var fbEl = document.querySelector('.fb');
-    if(fbEl && fbEl.scrollIntoView){ try{ fbEl.scrollIntoView({block:'nearest', behavior:'smooth'}); }catch(e){} }
+    gradeNow();
   }
   function nextQ(){
     if(!cur) return;
