@@ -233,7 +233,10 @@
       wrong: Array.isArray(d.wrong)? d.wrong : [],
       fav: Array.isArray(d.fav)? d.fav : [],
       history: Array.isArray(d.history)? d.history : [],
-      ui: {scale: (d.ui && d.ui.scale) || 1}
+      ui: {
+        scale: (d.ui && d.ui.scale) || 1,
+        order: (d.ui && d.ui.order) || 'paper'
+      }
     };
   })();
   function save(){
@@ -262,6 +265,14 @@
   function shuffle(a){
     for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; }
     return a;
+  }
+  /* 卷面顺序：单选 → 多选 → 判断 → 论述，题型内按题库原题号 */
+  var TYPE_ORDER = {single:0, multi:1, judge:2, essay:3};
+  function paperSort(list){
+    return list.slice().sort(function(a,b){
+      var t = TYPE_ORDER[a.type] - TYPE_ORDER[b.type];
+      return t !== 0 ? t : (Number(a.id) - Number(b.id));
+    });
   }
   function nowStr(){
     var d = new Date(), p = function(n){ return (n<10?'0':'')+n; };
@@ -325,8 +336,10 @@
   var cur = null;
 
   function newSession(list, title, mode){
-    cur = {qs:list, title:title, mode:mode, idx:0, ans:{}};
-    list.forEach(function(q){
+    // 卷面顺序：单选 → 多选 → 判断 → 论述；同一题型内按题库原题号升序
+    var qs = paperSort(list);
+    cur = {qs:qs, title:title, mode:mode, idx:0, ans:{}};
+    qs.forEach(function(q){
       cur.ans[q.id] = {user:'', sel:'', answered:false, correct:null, score:0, self:0};
     });
     renderQuiz(false);
@@ -338,7 +351,7 @@
       list = list.concat(p.slice(0, PLAN[t]));
     });
     if(!list.length){ toast('题库为空'); return; }
-    newSession(shuffle(list), '模拟考试', 'exam');
+    newSession(list, '模拟考试', 'exam');
   }
   function startPractice(ids, title, mode){
     var list = ids.map(function(id){ return Q[id]; }).filter(Boolean);
