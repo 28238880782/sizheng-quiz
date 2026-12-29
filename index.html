@@ -347,7 +347,7 @@
   }
   function exportText(kind){
     var items = exportItems(kind);
-    var out = ['《思政题库答题》' + exportName(kind) + ' · 共 ' + items.length + ' 题',
+    var out = ['《' + (document.title || '思政题库答题') + '》' + exportName(kind) + ' · 共 ' + items.length + ' 题',
                '导出时间：' + nowStr(), ''];
     items.forEach(function(q, i){
       var tag = TN[q.type] + (q.chapter ? ' · ' + q.chapter : '');
@@ -446,11 +446,16 @@
     mask.addEventListener('click', function(e){ if(e.target === mask) mask.remove(); });
     document.body.appendChild(mask);
   }
+
   function doExport(kind, mode){
     if(mode === 'copy'){ copyText(exportText(kind)); return; }
     if(mode === 'txt'){ downloadFile('思政' + exportName(kind) + '_' + fileStamp() + '.txt', exportText(kind), 'text/plain;charset=utf-8'); return; }
     downloadFile('思政' + exportName(kind) + '_' + fileStamp() + '.csv', exportCsv(kind), 'text/csv;charset=utf-8');
   }
+  function unwrong(id){ S.wrong = S.wrong.filter(function(x){ return x!==id; }); }
+  function addwrong(id){ if(S.wrong.indexOf(id)<0) S.wrong.push(id); }
+  function unwrong(id){ S.wrong = S.wrong.filter(function(x){ return x!==id; }); }
+  function addwrong(id){ if(S.wrong.indexOf(id)<0) S.wrong.push(id); }
   function unwrong(id){ S.wrong = S.wrong.filter(function(x){ return x!==id; }); }
   function addwrong(id){ if(S.wrong.indexOf(id)<0) S.wrong.push(id); }
 
